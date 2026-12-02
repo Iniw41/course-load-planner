@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+const MAX_UNITS = 21;
 
 type Course = {
   code: string;
@@ -81,17 +82,19 @@ function CheckIcon() {
     </svg>
   );
 }
-
 function CourseCard({
   course,
   hidden,
+  activeUnits,
   onEnrollmentChange,
 }: {
   course: Course;
   hidden: boolean;
+  activeUnits: number;
   onEnrollmentChange: (unitsDelta: number, courseDelta: number) => void;
 }) {
   const [enrolled, setEnrolled] = useState(false);
+  const wouldOverload = !enrolled && activeUnits + course.units > MAX_UNITS;
 
   function toggleEnrollment() {
     const nextEnrolled = !enrolled;
@@ -119,18 +122,26 @@ function CourseCard({
         <p className="mt-2 max-w-md leading-relaxed text-slate-600">{course.title}</p>
       </div>
 
-      <button
+            <button
         type="button"
         onClick={toggleEnrollment}
+        disabled={wouldOverload}
         aria-pressed={enrolled}
-        className={`mt-auto flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFD749]/70 active:scale-[0.98] ${
-          enrolled
-            ? "border-2 border-[#802C62] bg-white text-[#802C62] hover:bg-[#802C62]/10"
-            : "bg-[#421454] text-white shadow-sm hover:bg-[#802C62]"
+        title={wouldOverload ? `Enrolling would exceed ${MAX_UNITS} units` : undefined}
+        className={`mt-auto flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFD749]/70 ${
+          wouldOverload
+            ? "cursor-not-allowed bg-slate-200 text-slate-500"
+            : enrolled
+              ? "border-2 border-[#802C62] bg-white text-[#802C62] hover:bg-[#802C62]/10 active:scale-[0.98]"
+              : "bg-[#421454] text-white shadow-sm hover:bg-[#802C62] active:scale-[0.98]"
         }`}
       >
         {enrolled && <CheckIcon />}
-        {enrolled ? "Enrolled · Click to drop" : "Enroll now"}
+        {wouldOverload
+          ? `Over ${MAX_UNITS}-unit limit`
+          : enrolled
+            ? "Enrolled · Click to drop"
+            : "Enroll"}
       </button>
     </article>
   );
@@ -172,7 +183,7 @@ export default function App() {
   const loadTone =
     activeLoad.units === 0
       ? "border-[#421454]/15 bg-white text-slate-700"
-      : activeLoad.units > 21
+      : activeLoad.units > MAX_UNITS
         ? "border-[#FF5B42] bg-[#FF5B42]/10 text-[#421454]"
         : "border-[#FFD749] bg-[#FFD749]/25 text-[#421454]";
 
@@ -212,7 +223,7 @@ export default function App() {
                 className={`size-3 shrink-0 rounded-full ${
                   activeLoad.units === 0
                     ? "bg-slate-400"
-                    : activeLoad.units > 21
+                    : activeLoad.units > MAX_UNITS
                       ? "bg-[#FF5B42]"
                       : "bg-[#802C62]"
                 }`}
@@ -302,6 +313,7 @@ export default function App() {
                         key={course.code}
                         course={course}
                         hidden={!courseMatches(course)}
+                        activeUnits={activeLoad.units}
                         onEnrollmentChange={updateLoad}
                       />
                     ))}
